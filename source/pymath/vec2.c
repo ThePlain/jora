@@ -42,6 +42,7 @@ static PyMethodDef pymathVec2_Methods[] = {
     {"copy", pymathVec2_Copy, METH_NOARGS,  "copy()"},
     {"normalized", pymathVec2_Normalized, METH_NOARGS, "normalized(): of length 1; ValueError for zero"},
     {"dot",  (PyCFunction)(void (*)(void))pymathVec2_Dot, METH_FASTCALL | METH_STATIC, "dot(a, b)"},
+    PYMATH_FLOATS_EXTREMES(pymathVec2),
     {NULL},
 };
 

@@ -212,6 +212,16 @@ def test_dot_lerp_and_angle():
         f32vec2.lerp(a, u, 0.5)
 
 
+@pytest.mark.parametrize("cls,n", ARITHMETIC)
+def test_min_max_and_clamp_are_component_wise(cls, n):
+    a, b = cls(*[(-1) ** i * (i + 1) for i in range(n)]), cls(*[0] * n)
+    assert list(cls.min(a, b)) == [min(x, 0) for x in a] and list(cls.max(a, b)) == [max(x, 0) for x in a]
+    lo, hi = cls(*[-1.5] * n), cls(*[1.5] * n)
+    assert list(cls.clamp(a, lo, hi)) == [max(-1.5, min(1.5, x)) for x in a]
+    with pytest.raises(TypeError):
+        cls.min(a, (0,) * n)                                            # vectors only
+
+
 # quaternions and rects -------------------------------------------------------------------------
 
 def test_a_quaternions_axes_are_the_rotated_unit_axes():

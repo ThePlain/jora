@@ -53,6 +53,15 @@ class f32vec2(_Floats):
         """Of length 1; ValueError for zero."""
     def copy(self) -> f32vec2: ...
     @staticmethod
+    def min(a: f32vec2, b: f32vec2, /) -> f32vec2:
+        """Component-wise."""
+    @staticmethod
+    def max(a: f32vec2, b: f32vec2, /) -> f32vec2:
+        """Component-wise."""
+    @staticmethod
+    def clamp(v: f32vec2, lo: f32vec2, hi: f32vec2, /) -> f32vec2:
+        """Component-wise: each between lo and hi."""
+    @staticmethod
     def dot(a: f32vec2, b: f32vec2, /) -> float: ...
     @staticmethod
     def lerp(a: f32vec2, b: f32vec2, t: _Number, /) -> f32vec2:
@@ -104,6 +113,15 @@ class f32vec3(_Floats):
     def normalized(self) -> f32vec3:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f32vec3: ...
+    @staticmethod
+    def min(a: f32vec3, b: f32vec3, /) -> f32vec3:
+        """Component-wise."""
+    @staticmethod
+    def max(a: f32vec3, b: f32vec3, /) -> f32vec3:
+        """Component-wise."""
+    @staticmethod
+    def clamp(v: f32vec3, lo: f32vec3, hi: f32vec3, /) -> f32vec3:
+        """Component-wise: each between lo and hi."""
 
 @final
 class f32vec4(_Floats):
@@ -146,6 +164,15 @@ class f32vec4(_Floats):
     def normalized(self) -> f32vec4:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f32vec4: ...
+    @staticmethod
+    def min(a: f32vec4, b: f32vec4, /) -> f32vec4:
+        """Component-wise."""
+    @staticmethod
+    def max(a: f32vec4, b: f32vec4, /) -> f32vec4:
+        """Component-wise."""
+    @staticmethod
+    def clamp(v: f32vec4, lo: f32vec4, hi: f32vec4, /) -> f32vec4:
+        """Component-wise: each between lo and hi."""
 
 @final
 class f32quat(_Floats):

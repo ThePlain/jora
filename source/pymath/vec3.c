@@ -53,6 +53,7 @@ static PyMethodDef pymathVec3_Methods[] = {
     {"normalized", pymathVec3_Normalized, METH_NOARGS, "normalized(): of length 1; ValueError for zero"},
     {"dot",  (PyCFunction)(void (*)(void))pymathVec3_Dot, METH_FASTCALL | METH_STATIC, "dot(a, b)"},
     {"cross", (PyCFunction)(void (*)(void))pymathVec3_Cross, METH_FASTCALL | METH_STATIC, "cross(a, b)"},
+    PYMATH_FLOATS_EXTREMES(pymathVec3),
     {NULL},
 };
 

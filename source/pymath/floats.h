@@ -33,6 +33,8 @@ double    pymath_Length(PyObject* self, int n);
 PyObject* pymath_Normalized(PyObject* self, int n);
 PyObject* pymath_Dot(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n);
 PyObject* pymath_Lerp(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n);
+PyObject* pymath_Extreme(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n, int high);
+PyObject* pymath_Clamp(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n);
 int       pymath_Assign(PyObject* value, PyTypeObject* type, int n, float* out);
 
 // Each type names its int twin as Name##_Twin (NULL when it has none): mixed operations and
@@ -130,7 +132,23 @@ int       pymath_Assign(PyObject* value, PyTypeObject* type, int n, float* out);
     }                                                                                         \
     static PyObject* Name##_Lerp(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) { \
         return pymath_Lerp(args, nargs, Name##_Type, N);                                      \
+    }                                                                                         \
+    static PyObject* Name##_Min(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) {  \
+        return pymath_Extreme(args, nargs, Name##_Type, N, 0);                                \
+    }                                                                                         \
+    static PyObject* Name##_Max(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) {  \
+        return pymath_Extreme(args, nargs, Name##_Type, N, 1);                                \
+    }                                                                                         \
+    static PyObject* Name##_Clamp(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) { \
+        return pymath_Clamp(args, nargs, Name##_Type, N);                                     \
     }
+
+// The component-wise static methods every float vector has, for its method table.
+#define PYMATH_FLOATS_EXTREMES(Name)                                                                            \
+    {"min", (PyCFunction)(void (*)(void))Name##_Min, METH_FASTCALL | METH_STATIC, "min(a, b): component-wise"}, \
+    {"max", (PyCFunction)(void (*)(void))Name##_Max, METH_FASTCALL | METH_STATIC, "max(a, b): component-wise"}, \
+    {"clamp", (PyCFunction)(void (*)(void))Name##_Clamp, METH_FASTCALL | METH_STATIC,                          \
+     "clamp(v, lo, hi): component-wise"}
 
 #define PYMATH_FLOATS_ARITHMETIC_SLOTS(Name)        \
     {Py_nb_add, Name##_Add},                        \

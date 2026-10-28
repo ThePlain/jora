@@ -63,9 +63,25 @@ static PyObject* pygl_Viewport(PyObject* module, PyObject* const* args, Py_ssize
 
 static PyObject* pygl_ClearColor(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
     float c[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    if (jora_Positional("clear_color", nargs, 3, 4) < 0)
+    if (jora_Positional("clear_color", nargs, 1, 4) < 0)
         return NULL;
-    for (Py_ssize_t i = 0; i < nargs; ++i)
+    if (nargs == 1) {                                   // one colour: a buffer of 4 float32 (a jora.math.f32vec4)
+        Py_buffer view;
+        if (PyObject_GetBuffer(args[0], &view, PyBUF_FORMAT | PyBUF_C_CONTIGUOUS) < 0)
+            return NULL;
+        int ok = view.len == sizeof(c) && view.format && strcmp(view.format, "f") == 0;
+        if (ok)
+            memcpy(c, view.buf, sizeof(c));
+        PyBuffer_Release(&view);
+        if (!ok) {
+            PyErr_SetString(PyExc_TypeError, "clear_color(): one argument must be 4 float32 (an f32vec4)");
+            return NULL;
+        }
+    } else if (nargs == 2) {
+        PyErr_SetString(PyExc_TypeError, "clear_color(): an f32vec4, or r, g, b and an optional a");
+        return NULL;
+    }
+    for (Py_ssize_t i = 0; nargs > 2 && i < nargs; ++i)
         if (jora_Float(args[i], &c[i]) < 0)
             return NULL;
     if (pygl_RequireContext() < 0)
@@ -200,7 +216,7 @@ static PyMethodDef pygl_Methods[] = {
     {"unload",         pygl_Unload,        METH_NOARGS,  "unload(): forget the context before destroying it"},
     {"error",          pygl_Error,         METH_NOARGS,  "error() -> glGetError()"},
     {"viewport",       (PyCFunction)(void (*)(void))pygl_Viewport,      METH_FASTCALL, "viewport(x, y, w, h)"},
-    {"clear_color",    (PyCFunction)(void (*)(void))pygl_ClearColor,    METH_FASTCALL, "clear_color(r, g, b, a=1)"},
+    {"clear_color",    (PyCFunction)(void (*)(void))pygl_ClearColor,    METH_FASTCALL, "clear_color(color) or clear_color(r, g, b, a=1)"},
     {"clear",          pygl_Clear,         METH_O, "clear(mask)"},
     {"enable",         pygl_Enable,        METH_O, "enable(cap)"},
     {"disable",        pygl_Disable,       METH_O, "disable(cap)"},

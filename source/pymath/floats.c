@@ -105,6 +105,32 @@ PyObject* pymath_Lerp(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* typ
     return pymath_Make(type, n, out);
 }
 
+PyObject* pymath_Extreme(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n, int high) {
+    const char* name = high ? "max" : "min";
+    if (jora_Positional(name, nargs, 2, 2) < 0 || jora_Instance(name, 1, args[0], type) < 0 ||
+        jora_Instance(name, 2, args[1], type) < 0)
+        return NULL;
+    const float* a = pymath_Values(args[0]);
+    const float* b = pymath_Values(args[1]);
+    double       out[16];
+    for (int i = 0; i < n; ++i)
+        out[i] = (high ? a[i] > b[i] : a[i] < b[i]) ? a[i] : b[i];
+    return pymath_Make(type, n, out);
+}
+
+PyObject* pymath_Clamp(PyObject* const* args, Py_ssize_t nargs, PyTypeObject* type, int n) {
+    if (jora_Positional("clamp", nargs, 3, 3) < 0 || jora_Instance("clamp", 1, args[0], type) < 0 ||
+        jora_Instance("clamp", 2, args[1], type) < 0 || jora_Instance("clamp", 3, args[2], type) < 0)
+        return NULL;
+    const float* v  = pymath_Values(args[0]);
+    const float* lo = pymath_Values(args[1]);
+    const float* hi = pymath_Values(args[2]);
+    double       out[16];
+    for (int i = 0; i < n; ++i)
+        out[i] = v[i] < lo[i] ? lo[i] : v[i] > hi[i] ? hi[i] : v[i];
+    return pymath_Make(type, n, out);
+}
+
 int pymath_GetBuffer(PyObject* self, Py_buffer* view, int flags, int n) {
     view->obj        = Py_NewRef(self);
     view->buf        = pymath_Values(self);

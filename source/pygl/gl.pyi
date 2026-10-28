@@ -2,7 +2,7 @@
 surfaces). Every GL enum is a plain int; bulk data goes in and out through the buffer protocol."""
 
 from collections.abc import Buffer as _Bytes, Iterable, Iterator, Sequence
-from typing import Any, ClassVar, Final, final
+from typing import Any, ClassVar, Final, final, overload
 
 _Value = float | int | Sequence[float] | Sequence[int] | _Bytes
 
@@ -17,6 +17,10 @@ def unload() -> None:
     """Forget the context before destroying it: later deallocations touch no GL."""
 def error() -> int: ...
 def viewport(x: int, y: int, w: int, h: int, /) -> None: ...
+@overload
+def clear_color(color: _Bytes, /) -> None:
+    """One colour: 4 float32 (a jora.math.f32vec4)."""
+@overload
 def clear_color(r: float, g: float, b: float, a: float = 1.0, /) -> None: ...
 def clear(mask: int, /) -> None: ...
 def enable(cap: int, /) -> None: ...

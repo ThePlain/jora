@@ -14,6 +14,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bin"))
 
 from jora import gl, glfw  # noqa: E402
+from jora import math as jmath  # noqa: E402
 from jora.gl import Atlas, Attribute, Buffer, Font, Geometry, Pipeline, Queue, Segment, Shader, Surface, Texture  # noqa: E402
 
 
@@ -264,9 +265,12 @@ def test_calls_take_keywords_and_refuse_bad_arguments(context):
         gl.enable(-1)
     with pytest.raises(TypeError, match="exactly 4 arguments"):
         gl.viewport(0, 0, 64)
-    with pytest.raises(TypeError, match="at least 3 arguments"):
+    with pytest.raises(TypeError, match="r, g, b"):
         gl.clear_color(0, 0)
+    with pytest.raises(TypeError, match="4 float32"):
+        gl.clear_color(jmath.f32vec3(0.5, 0.5, 0.5))                    # one colour is four floats
     gl.clear_color(0.5, 0.5, 0.5)
+    gl.clear_color(jmath.f32vec4(0.5, 0.5, 0.5, 1.0))
     assert gl.error() == gl.NO_ERROR
 
 
