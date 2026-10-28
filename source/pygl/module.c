@@ -89,6 +89,60 @@ PYGL_UNARY(pygl_Enable,        glEnable)
 PYGL_UNARY(pygl_Disable,       glDisable)
 PYGL_UNARY(pygl_DepthFunc,     glDepthFunc)
 PYGL_UNARY(pygl_MemoryBarrier, glMemoryBarrier)
+PYGL_UNARY(pygl_LogicOp,       glLogicOp)
+
+// `count` GLenums in: 0 and the values, or -1 with an exception set.
+static int pygl_Enums(const char* name, PyObject* const* args, Py_ssize_t nargs, Py_ssize_t count, unsigned int* v) {
+    if (jora_Positional(name, nargs, count, count) < 0)
+        return -1;
+    for (Py_ssize_t i = 0; i < count; ++i)
+        if (jora_UInt(args[i], &v[i]) < 0)
+            return -1;
+    return pygl_RequireContext();
+}
+
+static PyObject* pygl_BlendFunc(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
+    unsigned int v[2];
+    if (pygl_Enums("blend_func", args, nargs, 2, v) < 0)
+        return NULL;
+    glBlendFunc(v[0], v[1]);
+    Py_RETURN_NONE;
+}
+
+static PyObject* pygl_PolygonMode(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
+    unsigned int v[2];
+    if (pygl_Enums("polygon_mode", args, nargs, 2, v) < 0)
+        return NULL;
+    glPolygonMode(v[0], v[1]);
+    Py_RETURN_NONE;
+}
+
+static PyObject* pygl_StencilOp(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
+    unsigned int v[3];
+    if (pygl_Enums("stencil_op", args, nargs, 3, v) < 0)
+        return NULL;
+    glStencilOp(v[0], v[1], v[2]);
+    Py_RETURN_NONE;
+}
+
+static PyObject* pygl_StencilFunc(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
+    unsigned int func = 0, mask = 0;
+    int ref = 0;
+    if (jora_Positional("stencil_func", nargs, 3, 3) < 0 || jora_UInt(args[0], &func) < 0 ||
+        jora_Int(args[1], &ref) < 0 || jora_UInt(args[2], &mask) < 0 || pygl_RequireContext() < 0)
+        return NULL;
+    glStencilFunc(func, ref, mask);
+    Py_RETURN_NONE;
+}
+
+static PyObject* pygl_PolygonOffset(PyObject* module, PyObject* const* args, Py_ssize_t nargs) {
+    float factor = 0.0f, units = 0.0f;
+    if (jora_Positional("polygon_offset", nargs, 2, 2) < 0 || jora_Float(args[0], &factor) < 0 ||
+        jora_Float(args[1], &units) < 0 || pygl_RequireContext() < 0)
+        return NULL;
+    glPolygonOffset(factor, units);
+    Py_RETURN_NONE;
+}
 
 static PyObject* pygl_Finish(PyObject* module, PyObject* unused) {
     if (pygl_RequireContext() < 0)
@@ -152,6 +206,12 @@ static PyMethodDef pygl_Methods[] = {
     {"disable",        pygl_Disable,       METH_O, "disable(cap)"},
     {"depth_func",     pygl_DepthFunc,     METH_O, "depth_func(func)"},
     {"memory_barrier", pygl_MemoryBarrier, METH_O, "memory_barrier(bits)"},
+    {"blend_func",     (PyCFunction)(void (*)(void))pygl_BlendFunc,     METH_FASTCALL, "blend_func(src, dst)"},
+    {"polygon_mode",   (PyCFunction)(void (*)(void))pygl_PolygonMode,   METH_FASTCALL, "polygon_mode(face, mode)"},
+    {"polygon_offset", (PyCFunction)(void (*)(void))pygl_PolygonOffset, METH_FASTCALL, "polygon_offset(factor, units)"},
+    {"logic_op",       pygl_LogicOp,       METH_O, "logic_op(op)"},
+    {"stencil_func",   (PyCFunction)(void (*)(void))pygl_StencilFunc,   METH_FASTCALL, "stencil_func(func, ref, mask)"},
+    {"stencil_op",     (PyCFunction)(void (*)(void))pygl_StencilOp,     METH_FASTCALL, "stencil_op(fail, zfail, zpass)"},
     {"finish",         pygl_Finish,        METH_NOARGS,  "finish()"},
     {"read_pixels",    (PyCFunction)(void (*)(void))pygl_ReadPixels,    METH_FASTCALL, "read_pixels(x, y, w, h, format=RGBA, type=UNSIGNED_BYTE) -> bytes"},
     {NULL},
@@ -197,6 +257,33 @@ static const pyglConstant pygl_Constants[] = {
     {"SHADER_STORAGE_BARRIER_BIT",      GL_SHADER_STORAGE_BARRIER_BIT},
     {"CLIENT_MAPPED_BUFFER_BARRIER_BIT", GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT},
     {"ALL_BARRIER_BITS",                (long long)GL_ALL_BARRIER_BITS},
+    {"ZERO",                            GL_ZERO},
+    {"ONE",                             GL_ONE},
+    {"SRC_COLOR",                       GL_SRC_COLOR},
+    {"ONE_MINUS_SRC_COLOR",             GL_ONE_MINUS_SRC_COLOR},
+    {"DST_COLOR",                       GL_DST_COLOR},
+    {"ONE_MINUS_DST_COLOR",             GL_ONE_MINUS_DST_COLOR},
+    {"SRC_ALPHA",                       GL_SRC_ALPHA},
+    {"ONE_MINUS_SRC_ALPHA",             GL_ONE_MINUS_SRC_ALPHA},
+    {"DST_ALPHA",                       GL_DST_ALPHA},
+    {"ONE_MINUS_DST_ALPHA",             GL_ONE_MINUS_DST_ALPHA},
+    {"FRONT",                           GL_FRONT},
+    {"BACK",                            GL_BACK},
+    {"FRONT_AND_BACK",                  GL_FRONT_AND_BACK},
+    {"POINT",                           GL_POINT},
+    {"LINE",                            GL_LINE},
+    {"FILL",                            GL_FILL},
+    {"POLYGON_OFFSET_POINT",            GL_POLYGON_OFFSET_POINT},
+    {"POLYGON_OFFSET_LINE",             GL_POLYGON_OFFSET_LINE},
+    {"POLYGON_OFFSET_FILL",             GL_POLYGON_OFFSET_FILL},
+    {"COLOR_LOGIC_OP",                  GL_COLOR_LOGIC_OP},
+    {"COPY",                            GL_COPY},
+    {"INVERT",                          GL_INVERT},
+    {"XOR",                             GL_XOR},
+    {"KEEP",                            GL_KEEP},
+    {"REPLACE",                         GL_REPLACE},
+    {"INCR",                            GL_INCR},
+    {"DECR",                            GL_DECR},
     {NULL},
 };
 

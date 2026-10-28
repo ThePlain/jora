@@ -376,3 +376,80 @@ def test_one_real_frame(context):
     assert gl.read_pixels(32, 32, 1, 1)[:3] == bytes((0, 255, 0))             # its own row, by instance_basis
     s.detach(Surface.FRAMEBUFFER)
     assert gl.error() == gl.NO_ERROR
+
+
+# frame state -----------------------------------------------------------------------------------
+
+def frame(tint, passes=1, setup=None):
+    """A full-screen triangle drawn `passes` times over blue into a 64 x 64 target with a stencil,
+    `setup` setting the frame state first; the middle pixel, RGB."""
+    fmt = [Attribute("pos", gl.FLOAT32, 2, False, True), Attribute("uv", gl.FLOAT32, 2, False, True)]
+    vb = Buffer(alias="tri", target=Buffer.ARRAY, format=fmt, flags=Buffer.WRITE | Buffer.DYNAMIC, capacity=3)
+    g = Geometry(alias="tri", vertices=vb)
+    g.add_segment("tri", floats(-1, -1, 0, 0, 3, -1, 0, 0, -1, 3, 0, 0), None)
+    q = Queue(alias="tri", geometry=g, format=[Attribute("tint", gl.FLOAT32, 4, False, True)], capacity=4)
+    p = Pipeline(alias="flat")
+    vs, fs = Shader(target=Shader.VERTEX, source=VS), Shader(target=Shader.FRAGMENT, source=FS)
+    p.attach_shader(vs)
+    p.attach_shader(fs)
+    color = Texture(alias="rt", size_x=64, size_y=64, levels=1, filter=Texture.NEAREST)
+    s = Surface(alias="rt", size_x=64, size_y=64, layers=[color])
+    s.attach(Surface.DRAW)
+    gl.viewport(0, 0, 64, 64)
+    gl.clear_color(0.0, 0.0, 1.0, 1.0)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+    if setup is not None:
+        setup()
+    p.attach()
+    for _ in range(passes):
+        q.instance[q.draw("tri")].tint = tint
+    q.attach(0)
+    q.execute()
+    q.detach(0)
+    p.detach()
+    for cap in (gl.BLEND, gl.COLOR_LOGIC_OP, gl.STENCIL_TEST, gl.POLYGON_OFFSET_FILL):
+        gl.disable(cap)
+    gl.polygon_mode(gl.FRONT_AND_BACK, gl.FILL)
+    gl.finish()
+    s.attach(Surface.READ)
+    pixel = gl.read_pixels(32, 32, 1, 1)[:3]
+    s.detach(Surface.FRAMEBUFFER)
+    assert gl.error() == gl.NO_ERROR
+    return pixel
+
+
+def test_blending_mixes_by_the_source_alpha(context):
+    def blend():
+        gl.enable(gl.BLEND)
+        gl.blend_func(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    r, g_, b = frame((1.0, 0.0, 0.0, 0.5), setup=blend)
+    assert abs(r - 128) <= 1 and g_ == 0 and abs(b - 128) <= 1
+
+
+def test_the_invert_logic_op_inverts_what_is_under_whatever_is_drawn(context):
+    def invert():
+        gl.enable(gl.COLOR_LOGIC_OP)
+        gl.logic_op(gl.INVERT)
+    assert frame((0.3, 0.6, 0.9, 1.0), setup=invert) == bytes((255, 255, 0))
+    assert frame((0.3, 0.6, 0.9, 1.0), passes=2, setup=invert) == bytes((0, 0, 255))   # twice: back again
+
+
+def test_the_stencil_lets_a_pixel_be_drawn_once(context):
+    def once():
+        gl.enable(gl.COLOR_LOGIC_OP)
+        gl.logic_op(gl.INVERT)
+        gl.enable(gl.STENCIL_TEST)
+        gl.stencil_func(gl.EQUAL, 0, 0xFF)
+        gl.stencil_op(gl.KEEP, gl.KEEP, gl.INCR)
+    assert frame((0.3, 0.6, 0.9, 1.0), passes=2, setup=once) == bytes((255, 255, 0))   # inverted once only
+
+
+def test_a_polygon_drawn_as_lines_leaves_its_inside(context):
+    def lines():
+        gl.polygon_mode(gl.FRONT_AND_BACK, gl.LINE)
+        gl.enable(gl.POLYGON_OFFSET_FILL)
+        gl.polygon_offset(-1.0, -1.0)
+    assert frame((1.0, 0.0, 0.0, 1.0), setup=lines) == bytes((0, 0, 255))
+    with pytest.raises(TypeError):
+        gl.blend_func(gl.SRC_ALPHA)
+

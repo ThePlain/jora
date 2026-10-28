@@ -24,6 +24,12 @@ def disable(cap: int, /) -> None: ...
 def depth_func(func: int, /) -> None: ...
 def memory_barrier(bits: int, /) -> None: ...
 def finish() -> None: ...
+def blend_func(src: int, dst: int, /) -> None: ...
+def polygon_mode(face: int, mode: int, /) -> None: ...
+def polygon_offset(factor: float, units: float, /) -> None: ...
+def logic_op(op: int, /) -> None: ...
+def stencil_func(func: int, ref: int, mask: int, /) -> None: ...
+def stencil_op(fail: int, zfail: int, zpass: int, /) -> None: ...
 def read_pixels(x: int, y: int, w: int, h: int, format: int = ..., type: int = ..., /) -> bytes:
     """Pixels of the read framebuffer, rows bottom up, packed."""
 
@@ -66,6 +72,33 @@ FLOAT: Final[int]
 SHADER_STORAGE_BARRIER_BIT: Final[int]
 CLIENT_MAPPED_BUFFER_BARRIER_BIT: Final[int]
 ALL_BARRIER_BITS: Final[int]
+ZERO: Final[int]
+ONE: Final[int]
+SRC_COLOR: Final[int]
+ONE_MINUS_SRC_COLOR: Final[int]
+DST_COLOR: Final[int]
+ONE_MINUS_DST_COLOR: Final[int]
+SRC_ALPHA: Final[int]
+ONE_MINUS_SRC_ALPHA: Final[int]
+DST_ALPHA: Final[int]
+ONE_MINUS_DST_ALPHA: Final[int]
+FRONT: Final[int]
+BACK: Final[int]
+FRONT_AND_BACK: Final[int]
+POINT: Final[int]
+LINE: Final[int]
+FILL: Final[int]
+POLYGON_OFFSET_POINT: Final[int]
+POLYGON_OFFSET_LINE: Final[int]
+POLYGON_OFFSET_FILL: Final[int]
+COLOR_LOGIC_OP: Final[int]
+COPY: Final[int]
+INVERT: Final[int]
+XOR: Final[int]
+KEEP: Final[int]
+REPLACE: Final[int]
+INCR: Final[int]
+DECR: Final[int]
 
 # records ------------------------------------------------------------------------------------------
 
