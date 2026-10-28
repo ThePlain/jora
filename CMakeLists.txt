@@ -11,6 +11,10 @@ execute_process(
     COMMAND ${Python3_EXECUTABLE} -c "import sysconfig; print(int(bool(sysconfig.get_config_var('Py_GIL_DISABLED'))))"
     OUTPUT_VARIABLE JORA_FREE_THREADED OUTPUT_STRIP_TRAILING_WHITESPACE)
 
+# `cmake --install <build> --component jora` puts the package where the interpreter imports it from:
+# its site-packages unless told otherwise (the user's site, a venv's).
+set(JORA_INSTALL_DIR "${Python3_SITEARCH}" CACHE PATH "Where the jora package is installed")
+
 # LTO is not optional: everything, glad included, is built for link-time code generation.
 include(CheckIPOSupported)
 check_ipo_supported(RESULT JORA_LTO OUTPUT JORA_LTO_ERROR LANGUAGES C)
@@ -51,25 +55,31 @@ endif()
 # jora.<name>: source/<target>/*.c and source/shared/*.c built as bin/jora/<name>.pyd, its stub
 # <name>.pyi beside it. shared/ includes <stdafx.h>, so each module gets its own.
 function(jora_module target name)
-    file(GLOB sources CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/source/${target}/*.c ${CMAKE_SOURCE_DIR}/source/shared/*.c)
+    file(GLOB sources CONFIGURE_DEPENDS ${Jora_SOURCE_DIR}/source/${target}/*.c ${Jora_SOURCE_DIR}/source/shared/*.c)
     if(JORA_FREE_THREADED)
         Python3_add_library(${target} MODULE WITH_SOABI ${sources})
         target_compile_definitions(${target} PRIVATE Py_GIL_DISABLED=1)
     else()
         Python3_add_library(${target} MODULE USE_SABI 3.12 ${sources})
     endif()
-    target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/source/${target} ${CMAKE_SOURCE_DIR}/source/shared)
+    target_include_directories(${target} PRIVATE ${Jora_SOURCE_DIR}/source/${target} ${Jora_SOURCE_DIR}/source/shared)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /utf-8 /wd4100 /wd4152)  # PyType_Slot holds functions as void*
     endif()
     set_target_properties(${target} PROPERTIES
         OUTPUT_NAME              ${name}
-        LIBRARY_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/bin/jora>
-        RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/bin/jora>)
+        LIBRARY_OUTPUT_DIRECTORY $<1:${Jora_SOURCE_DIR}/bin/jora>
+        RUNTIME_OUTPUT_DIRECTORY $<1:${Jora_SOURCE_DIR}/bin/jora>)
     add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/source/${target}/${name}.pyi ${CMAKE_SOURCE_DIR}/bin/jora/${name}.pyi
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/source/jora/__init__.py ${CMAKE_SOURCE_DIR}/bin/jora/__init__.py)
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${Jora_SOURCE_DIR}/source/${target}/${name}.pyi ${Jora_SOURCE_DIR}/bin/jora/${name}.pyi
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${Jora_SOURCE_DIR}/source/jora/__init__.py ${Jora_SOURCE_DIR}/bin/jora/__init__.py)
+    install(TARGETS ${target} COMPONENT jora
+        LIBRARY DESTINATION ${JORA_INSTALL_DIR}/jora
+        RUNTIME DESTINATION ${JORA_INSTALL_DIR}/jora)
+    install(FILES ${Jora_SOURCE_DIR}/source/${target}/${name}.pyi DESTINATION ${JORA_INSTALL_DIR}/jora COMPONENT jora)
 endfunction()
+
+install(FILES ${Jora_SOURCE_DIR}/source/jora/__init__.py DESTINATION ${JORA_INSTALL_DIR}/jora COMPONENT jora)
 
 jora_module(pygl gl)
 target_link_libraries(pygl PRIVATE glad)
