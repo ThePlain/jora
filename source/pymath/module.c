@@ -1,14 +1,18 @@
-#include <mat4.h>
-#include <quat.h>
-#include <rect.h>
-#include <vec2.h>
-#include <vec3.h>
-#include <vec4.h>
-#include <ivec2.h>
-#include <ivec3.h>
-#include <ivec4.h>
-#include <irect.h>
+#include <f32mat4.h>
+#include <f32quat.h>
+#include <f32rect.h>
+#include <f32vec2.h>
+#include <f32vec3.h>
+#include <f32vec4.h>
+#include <f64vec2.h>
+#include <f64vec3.h>
+#include <f64vec4.h>
+#include <i32vec2.h>
+#include <i32vec3.h>
+#include <i32vec4.h>
+#include <i32rect.h>
 #include <jora_math.h>
+#include <args.h>
 
 // floor(log2(v)) of an integer v >= 1, exact at any size.
 static PyObject* pymath_Log2i(PyObject* module, PyObject* value) {
@@ -72,26 +76,63 @@ static PyMethodDef pymath_Methods[] = {
 };
 
 // Types and makers for the other jora modules (see shared/jora_math.h); filled once the types exist.
+// Every float32 type keeps its floats right after the object header, every int32 type its ints.
 static joraMathAPI pymath_API;
 
+static float* pymath_ApiFloats(PyObject* value) {
+    return ((pymathF32Mat4*)value)->v;
+}
+
+static int32_t* pymath_ApiInts(PyObject* value) {
+    return ((pymathI32Rect*)value)->v;
+}
+
+static PyObject* pymath_ApiMakeFloats(PyTypeObject* type, int n, const double* values) {
+    PyObject* self = PyType_GenericAlloc(type, 0);
+    if (!self)
+        return NULL;
+    float* v = pymath_ApiFloats(self);
+    for (int i = 0; i < n; ++i)
+        v[i] = (float)values[i];
+    return self;
+}
+
+static PyObject* pymath_ApiMakeInts(PyTypeObject* type, int n, const int64_t* values) {
+    for (int i = 0; i < n; ++i)
+        if (values[i] < INT32_MIN || values[i] > INT32_MAX) {
+            PyErr_Format(PyExc_OverflowError, "%lld is out of the int32 range", (long long)values[i]);
+            return NULL;
+        }
+    PyObject* self = PyType_GenericAlloc(type, 0);
+    if (!self)
+        return NULL;
+    int32_t* v = pymath_ApiInts(self);
+    for (int i = 0; i < n; ++i)
+        v[i] = (int32_t)values[i];
+    return self;
+}
+
 static int pymath_Exec(PyObject* module) {
-    if (pymathVec2_Define(module) < 0 ||
-        pymathVec3_Define(module) < 0 ||
-        pymathVec4_Define(module) < 0 ||
-        pymathQuat_Define(module) < 0 ||
-        pymathRect_Define(module) < 0 ||
-        pymathMat4_Define(module) < 0 ||
-        pymathIVec2_Define(module) < 0 ||
-        pymathIVec3_Define(module) < 0 ||
-        pymathIVec4_Define(module) < 0 ||
-        pymathIRect_Define(module) < 0)
+    if (pymathF32Vec2_Define(module) < 0 ||
+        pymathF32Vec3_Define(module) < 0 ||
+        pymathF32Vec4_Define(module) < 0 ||
+        pymathF64Vec2_Define(module) < 0 ||
+        pymathF64Vec3_Define(module) < 0 ||
+        pymathF64Vec4_Define(module) < 0 ||
+        pymathF32Quat_Define(module) < 0 ||
+        pymathF32Rect_Define(module) < 0 ||
+        pymathF32Mat4_Define(module) < 0 ||
+        pymathI32Vec2_Define(module) < 0 ||
+        pymathI32Vec3_Define(module) < 0 ||
+        pymathI32Vec4_Define(module) < 0 ||
+        pymathI32Rect_Define(module) < 0)
         return -1;
     pymath_API = (joraMathAPI){
-        .f32vec2 = pymathVec2_Type, .f32vec3 = pymathVec3_Type, .f32vec4 = pymathVec4_Type,
-        .f32quat = pymathQuat_Type, .f32rect = pymathRect_Type, .f32mat4 = pymathMat4_Type,
-        .i32vec2 = pymathIVec2_Type, .i32vec3 = pymathIVec3_Type, .i32vec4 = pymathIVec4_Type,
-        .i32rect = pymathIRect_Type,
-        .make_floats = pymath_Make, .make_ints = pymath_MakeInts, .floats = pymath_Values, .ints = pymath_Ints,
+        .f32vec2 = pymathF32Vec2_Type, .f32vec3 = pymathF32Vec3_Type, .f32vec4 = pymathF32Vec4_Type,
+        .f32quat = pymathF32Quat_Type, .f32rect = pymathF32Rect_Type, .f32mat4 = pymathF32Mat4_Type,
+        .i32vec2 = pymathI32Vec2_Type, .i32vec3 = pymathI32Vec3_Type, .i32vec4 = pymathI32Vec4_Type,
+        .i32rect = pymathI32Rect_Type,
+        .make_floats = pymath_ApiMakeFloats, .make_ints = pymath_ApiMakeInts, .floats = pymath_ApiFloats, .ints = pymath_ApiInts,
     };
     PyObject* capsule = PyCapsule_New(&pymath_API, JORA_MATH_CAPSULE, NULL);
     if (!capsule)
@@ -113,7 +154,7 @@ static PyModuleDef_Slot pymath_Slots[] = {
 static PyModuleDef pymath_Module = {
     PyModuleDef_HEAD_INIT,
     .m_name    = "jora.math",
-    .m_doc     = "float32 vectors, quaternions, rects and 4x4 matrices, laid out as packed floats.",
+    .m_doc     = "float32 and float64 vectors, int32 vectors, quaternions, rects and 4x4 matrices, laid out packed.",
     .m_size    = 0,
     .m_methods = pymath_Methods,
     .m_slots   = pymath_Slots,

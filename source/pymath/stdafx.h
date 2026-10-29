@@ -15,6 +15,8 @@
 #define Py_LIMITED_API 0x030C0000
 #endif
 
+#define PYMATH_PI 3.14159265358979323846
+
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 

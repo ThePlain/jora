@@ -707,6 +707,91 @@ def test_float_vectors_floor_divide_and_modulo_like_python_floats():
         v % 0
 
 
+# float64 ---------------------------------------------------------------------------------------
+
+from jora.math import f64vec2, f64vec3, f64vec4  # noqa: E402
+
+F64 = [(f64vec2, f32vec2, 2), (f64vec3, f32vec3, 3), (f64vec4, f32vec4, 4)]
+
+
+@pytest.mark.parametrize("cls,f32,n", F64)
+def test_f64_vectors_are_packed_float64_and_keep_what_float32_loses(cls, f32, n):
+    v = cls(*[1e6 + 0.1 * (i + 1) for i in range(n)])
+    view = memoryview(v)
+    assert (view.format, view.itemsize, view.shape, view.nbytes) == ("d", 8, (n,), 8 * n)
+    assert list(v) == [1e6 + 0.1 * (i + 1) for i in range(n)]                 # exact: a double each
+    assert list(f32(*v)) != list(v)                                            # float32 rounds them off
+    assert bytes(view) == struct.pack(f"{n}d", *v) and len(v) == n
+    with pytest.raises(TypeError):
+        hash(v)
+    assert repr(cls(*[0.1] * n)) == f"{cls.__name__}(" + ", ".join(["0.1"] * n) + ")"   # the shortest exact text
+
+
+@pytest.mark.parametrize("cls,f32,n", F64)
+def test_f64_arithmetic_is_component_wise_and_never_mixes_with_float32(cls, f32, n):
+    a, b = cls(*range(1, n + 1)), cls(*range(2, n + 2))
+    pa, pb = list(range(1, n + 1)), list(range(2, n + 2))
+    assert list(a + b) == [x + y for x, y in zip(pa, pb)] and list(a - 1) == [x - 1 for x in pa]
+    assert list(a * b) == [x * y for x, y in zip(pa, pb)] and list(a / b) == [x / y for x, y in zip(pa, pb)]
+    assert list(2 / a) == [2 / x for x in pa] and list(a // 2) == [x // 2 for x in pa] and list(a % 2) == [x % 2 for x in pa]
+    assert list(-a) == [-x for x in pa] and +a == a and +a is not a and list(abs(-a)) == pa
+    alias = a
+    a += b
+    assert a is alias and list(a) == [x + y for x, y in zip(pa, pb)]
+    with pytest.raises(TypeError):
+        a + f32(*pa)                                                           # crossing is explicit
+    with pytest.raises(TypeError):
+        f32(*pa) + a
+    with pytest.raises(ZeroDivisionError):
+        a / cls()
+    assert (a == f32(*a)) is False
+
+
+@pytest.mark.parametrize("cls,f32,n", F64)
+def test_f64_methods_match_python_floats(cls, f32, n):
+    rng = random.Random(21)
+    for _ in range(50):
+        p = [rng.uniform(-1e4, 1e4) for _ in range(n)]
+        q = [rng.uniform(-1e4, 1e4) for _ in range(n)]
+        v, w = cls(*p), cls(*q)
+        assert v.length == pytest.approx(math.sqrt(sum(c * c for c in p)), rel=1e-15)
+        assert cls.dot(v, w) == pytest.approx(sum(a * b for a, b in zip(p, q)), rel=1e-12, abs=1e-6)
+        assert list(cls.lerp(v, w, 0.25)) == pytest.approx([a + (b - a) * 0.25 for a, b in zip(p, q)], rel=1e-15)
+        assert list(cls.min(v, w)) == [min(a, b) for a, b in zip(p, q)] and list(cls.max(v, w)) == [max(a, b) for a, b in zip(p, q)]
+        assert v.normalized().length == pytest.approx(1.0, rel=1e-15)
+    lo, hi = cls(*[-1.0] * n), cls(*[1.0] * n)
+    assert list(cls.clamp(cls(*[(-1) ** i * 5.0 for i in range(n)]), lo, hi)) == [(-1) ** i * 1.0 for i in range(n)]
+    with pytest.raises(ValueError):
+        cls().normalized()
+    with pytest.raises(TypeError):
+        cls.dot(cls(), f32())
+
+
+def test_f64_cross_and_angle():
+    x, y, z = f64vec3(1, 0, 0), f64vec3(0, 1, 0), f64vec3(0, 0, 1)
+    assert f64vec3.cross(x, y) == z and f64vec3.cross(y, x) == -z
+    assert f64vec2(1, 0).angle == pytest.approx(math.pi / 2) and f64vec2(0, 1).angle == 0.0
+
+
+@pytest.mark.parametrize("cls,f32,n", F64)
+def test_a_value_crosses_precisions_only_by_a_constructor(cls, f32, n):
+    p = [1e6 + 0.1 * (i + 1) for i in range(n)]
+    wide = cls(*p)
+    narrow = f32(wide)                                                         # float64 -> float32: rounded
+    assert type(narrow) is f32 and list(narrow) == list(f32(*p))
+    back = cls(narrow)                                                         # float32 -> float64: exact
+    assert type(back) is cls and list(back) == list(narrow)
+    ints = {2: i32vec2, 3: i32vec3, 4: i32vec4}[n](*range(n))
+    assert list(f32(ints)) == list(range(n))                                   # the int twin too
+    with pytest.raises(TypeError):
+        cls([0.0] * n)                                                         # a list is no vector
+    with pytest.raises(TypeError):
+        cls({2: f64vec3, 3: f64vec4, 4: f64vec2}[n]())                         # nor another size
+    v = cls(y=2)
+    v.x = 1.5
+    assert v[0] == 1.5 and v.y == 2.0
+
+
 def test_the_c_api_capsule_is_there_for_other_modules():
     assert type(m._C_API).__name__ == "PyCapsule"
 
