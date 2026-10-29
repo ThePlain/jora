@@ -803,6 +803,21 @@ def test_plane_cross_quarter_turns_and_xy(v2, v3, v4):
         v2.cross(a, v3())
 
 
+def test_every_type_copies_deep_copies_and_pickles_by_value():
+    import copy
+    import pickle
+    values = [f32vec2(1, 2), f32vec3(1, 2, 3), f32vec4(1, 2, 3, 4), f64vec2(0.1, 1e6 + 0.1), f64vec3(1, 2, 3),
+              f64vec4(1, 2, 3, 4), i32vec2(1, -2), i32vec3(1, 2, 3), i32vec4(1, 2, 3, 4), f32quat(0, 0, 0, 1),
+              f32rect(1, 2, 3, 4), i32rect(1, 2, 3, 4), f32mat4(m12=3, m43=5)]
+    for v in values:
+        for again in (copy.copy(v), copy.deepcopy(v), pickle.loads(pickle.dumps(v))):
+            assert type(again) is type(v) and again == v and again is not v and list(again) == list(v)
+    box = {"at": [f64vec2(1, 2)]}
+    deep = copy.deepcopy(box)
+    deep["at"][0].x = 9
+    assert box["at"][0].x == 1                                         # a deep copy owns its vectors
+
+
 def test_the_c_api_capsule_is_there_for_other_modules():
     assert type(m._C_API).__name__ == "PyCapsule"
 

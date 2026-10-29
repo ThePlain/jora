@@ -342,7 +342,14 @@ static PyGetSetDef pymathF32Mat4_GetSet[] = {
     {NULL},
 };
 
+// (type, components): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF32Mat4_Reduce(PyObject* self, PyObject* unused) {
+    const float* v = ((pymathF32Mat4*)self)->v;
+    return Py_BuildValue("O(dddddddddddddddd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1], (double)v[2], (double)v[3], (double)v[4], (double)v[5], (double)v[6], (double)v[7], (double)v[8], (double)v[9], (double)v[10], (double)v[11], (double)v[12], (double)v[13], (double)v[14], (double)v[15]);
+}
+
 static PyMethodDef pymathF32Mat4_Methods[] = {
+    {"__reduce__", pymathF32Mat4_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"copy",                   pymathF32Mat4_Copy,                  METH_NOARGS,               "copy()"},
     {"transposed",             pymathF32Mat4_Transposed,            METH_NOARGS,               "transposed()"},
     {"orthogonal_inverse",     pymathF32Mat4_OrthogonalInverse,     METH_NOARGS,

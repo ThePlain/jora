@@ -388,6 +388,12 @@ static PyObject* pymathF64Vec4_Clamp(PyObject* unused, PyObject* const* args, Py
     return pymathF64Vec4_Make(v[0] < lo[0] ? lo[0] : v[0] > hi[0] ? hi[0] : v[0], v[1] < lo[1] ? lo[1] : v[1] > hi[1] ? hi[1] : v[1], v[2] < lo[2] ? lo[2] : v[2] > hi[2] ? hi[2] : v[2], v[3] < lo[3] ? lo[3] : v[3] > hi[3] ? hi[3] : v[3]);
 }
 
+// (type, (x, y, ...)): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF64Vec4_Reduce(PyObject* self, PyObject* unused) {
+    const double* v = ((pymathF64Vec4*)self)->v;
+    return Py_BuildValue("O(dddd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1], (double)v[2], (double)v[3]);
+}
+
 // (x, y) as a f64vec2.
 static PyObject* pymathF64Vec4_GetXY(PyObject* self, void* closure) {
     const double* v = ((pymathF64Vec4*)self)->v;
@@ -416,6 +422,7 @@ static PyMethodDef pymathF64Vec4_Methods[] = {
     {"min",   (PyCFunction)(void (*)(void))pymathF64Vec4_Min,   METH_FASTCALL | METH_STATIC, "min(a, b): component-wise"},
     {"max",   (PyCFunction)(void (*)(void))pymathF64Vec4_Max,   METH_FASTCALL | METH_STATIC, "max(a, b): component-wise"},
     {"clamp", (PyCFunction)(void (*)(void))pymathF64Vec4_Clamp, METH_FASTCALL | METH_STATIC, "clamp(v, lo, hi): component-wise"},
+    {"__reduce__", pymathF64Vec4_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {NULL},
 };
 

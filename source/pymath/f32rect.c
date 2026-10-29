@@ -151,7 +151,14 @@ static PyGetSetDef pymathF32Rect_GetSet[] = {
     {NULL},
 };
 
+// (type, components): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF32Rect_Reduce(PyObject* self, PyObject* unused) {
+    const float* v = ((pymathF32Rect*)self)->v;
+    return Py_BuildValue("O(dddd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1], (double)v[2], (double)v[3]);
+}
+
 static PyMethodDef pymathF32Rect_Methods[] = {
+    {"__reduce__", pymathF32Rect_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"copy", pymathF32Rect_Copy, METH_NOARGS, "copy()"},
     {NULL},
 };

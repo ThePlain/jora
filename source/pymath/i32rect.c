@@ -161,7 +161,14 @@ static PyGetSetDef pymathI32Rect_GetSet[] = {
     {NULL},
 };
 
+// (type, components): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathI32Rect_Reduce(PyObject* self, PyObject* unused) {
+    const int32_t* v = ((pymathI32Rect*)self)->v;
+    return Py_BuildValue("O(iiii)", (PyObject*)Py_TYPE(self), (int)v[0], (int)v[1], (int)v[2], (int)v[3]);
+}
+
 static PyMethodDef pymathI32Rect_Methods[] = {
+    {"__reduce__", pymathI32Rect_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"copy", pymathI32Rect_Copy, METH_NOARGS, "copy()"},
     {NULL},
 };

@@ -377,6 +377,12 @@ static PyObject* pymathF32Vec2_Clamp(PyObject* unused, PyObject* const* args, Py
     return pymathF32Vec2_Make(v[0] < lo[0] ? lo[0] : v[0] > hi[0] ? hi[0] : v[0], v[1] < lo[1] ? lo[1] : v[1] > hi[1] ? hi[1] : v[1]);
 }
 
+// (type, (x, y, ...)): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF32Vec2_Reduce(PyObject* self, PyObject* unused) {
+    const float* v = ((pymathF32Vec2*)self)->v;
+    return Py_BuildValue("O(dd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1]);
+}
+
 // Measured from +y towards +x, like a bearing.
 static PyObject* pymathF32Vec2_GetAngle(PyObject* self, void* closure) {
     const float* v = ((pymathF32Vec2*)self)->v;
@@ -426,6 +432,7 @@ static PyMethodDef pymathF32Vec2_Methods[] = {
     {"min",   (PyCFunction)(void (*)(void))pymathF32Vec2_Min,   METH_FASTCALL | METH_STATIC, "min(a, b): component-wise"},
     {"max",   (PyCFunction)(void (*)(void))pymathF32Vec2_Max,   METH_FASTCALL | METH_STATIC, "max(a, b): component-wise"},
     {"clamp", (PyCFunction)(void (*)(void))pymathF32Vec2_Clamp, METH_FASTCALL | METH_STATIC, "clamp(v, lo, hi): component-wise"},
+    {"__reduce__", pymathF32Vec2_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"cross", (PyCFunction)(void (*)(void))pymathF32Vec2_Cross, METH_FASTCALL | METH_STATIC, "cross(a, b): a.x * b.y - a.y * b.x"},
     {NULL},
 };

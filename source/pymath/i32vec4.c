@@ -340,7 +340,14 @@ static PyMemberDef pymathI32Vec4_Members[] = {
     {NULL},
 };
 
+// (type, (x, y, ...)): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathI32Vec4_Reduce(PyObject* self, PyObject* unused) {
+    const int32_t* v = ((pymathI32Vec4*)self)->v;
+    return Py_BuildValue("O(iiii)", (PyObject*)Py_TYPE(self), (int)v[0], (int)v[1], (int)v[2], (int)v[3]);
+}
+
 static PyMethodDef pymathI32Vec4_Methods[] = {
+    {"__reduce__", pymathI32Vec4_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"copy", pymathI32Vec4_Copy, METH_NOARGS, "copy()"},
     {"dot", (PyCFunction)(void (*)(void))pymathI32Vec4_Dot, METH_FASTCALL | METH_STATIC, "dot(a, b) -> int"},
     {NULL},

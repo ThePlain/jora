@@ -380,6 +380,12 @@ static PyObject* pymathF64Vec3_Clamp(PyObject* unused, PyObject* const* args, Py
     return pymathF64Vec3_Make(v[0] < lo[0] ? lo[0] : v[0] > hi[0] ? hi[0] : v[0], v[1] < lo[1] ? lo[1] : v[1] > hi[1] ? hi[1] : v[1], v[2] < lo[2] ? lo[2] : v[2] > hi[2] ? hi[2] : v[2]);
 }
 
+// (type, (x, y, ...)): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF64Vec3_Reduce(PyObject* self, PyObject* unused) {
+    const double* v = ((pymathF64Vec3*)self)->v;
+    return Py_BuildValue("O(ddd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1], (double)v[2]);
+}
+
 // a x b: the right-handed formula (in a left-handed space it points the left-hand way).
 static PyObject* pymathF64Vec3_Cross(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) {
     if (jora_Positional("cross", nargs, 2, 2) < 0 || jora_Instance("cross", 1, args[0], pymathF64Vec3_Type) < 0 ||
@@ -418,6 +424,7 @@ static PyMethodDef pymathF64Vec3_Methods[] = {
     {"min",   (PyCFunction)(void (*)(void))pymathF64Vec3_Min,   METH_FASTCALL | METH_STATIC, "min(a, b): component-wise"},
     {"max",   (PyCFunction)(void (*)(void))pymathF64Vec3_Max,   METH_FASTCALL | METH_STATIC, "max(a, b): component-wise"},
     {"clamp", (PyCFunction)(void (*)(void))pymathF64Vec3_Clamp, METH_FASTCALL | METH_STATIC, "clamp(v, lo, hi): component-wise"},
+    {"__reduce__", pymathF64Vec3_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"cross", (PyCFunction)(void (*)(void))pymathF64Vec3_Cross, METH_FASTCALL | METH_STATIC, "cross(a, b)"},
     {NULL},
 };

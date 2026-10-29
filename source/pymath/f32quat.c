@@ -414,7 +414,14 @@ static PyGetSetDef pymathF32Quat_GetSet[] = {
 
 #define PYMATH_FAST (PyCFunction)(void (*)(void))
 
+// (type, components): copy, deepcopy and pickle make it again from its components.
+static PyObject* pymathF32Quat_Reduce(PyObject* self, PyObject* unused) {
+    const float* v = ((pymathF32Quat*)self)->v;
+    return Py_BuildValue("O(dddd)", (PyObject*)Py_TYPE(self), (double)v[0], (double)v[1], (double)v[2], (double)v[3]);
+}
+
 static PyMethodDef pymathF32Quat_Methods[] = {
+    {"__reduce__", pymathF32Quat_Reduce, METH_NOARGS, "(type, components): for copy and pickle"},
     {"copy",       pymathF32Quat_Copy,                 METH_NOARGS,                "copy()"},
     {"conjugate",  pymathF32Quat_Conjugate,            METH_NOARGS,                "conjugate(): (-x, -y, -z, w), the inverse of a unit quaternion"},
     {"normalized", pymathF32Quat_Normalized,           METH_NOARGS,                "normalized(): of length 1; ValueError for zero"},
