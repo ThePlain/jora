@@ -792,6 +792,17 @@ def test_a_value_crosses_precisions_only_by_a_constructor(cls, f32, n):
     assert v[0] == 1.5 and v.y == 2.0
 
 
+@pytest.mark.parametrize("v2,v3,v4", [(f32vec2, f32vec3, f32vec4), (f64vec2, f64vec3, f64vec4)])
+def test_plane_cross_quarter_turns_and_xy(v2, v3, v4):
+    a, b = v2(3, 1), v2(1, 2)
+    assert v2.cross(a, b) == 5 and v2.cross(b, a) == -5 and v2.cross(a, a) == 0   # + when b is counter-clockwise of a
+    assert a.left == v2(-1, 3) and a.right == v2(1, -3) and a.left.left == -a
+    assert v2.dot(a, a.left) == 0 and v2.cross(a, a.left) > 0
+    assert type(v3(1, 2, 3).xy) is v2 and v3(1, 2, 3).xy == v2(1, 2) and v4(1, 2, 3, 4).xy == v2(1, 2)
+    with pytest.raises(TypeError):
+        v2.cross(a, v3())
+
+
 def test_the_c_api_capsule_is_there_for_other_modules():
     assert type(m._C_API).__name__ == "PyCapsule"
 

@@ -1,6 +1,7 @@
 #include <f32vec3.h>
 #include <f64vec3.h>
 #include <i32vec3.h>
+#include <f32vec2.h>
 #include <args.h>
 
 PyTypeObject* pymathF32Vec3_Type = NULL;
@@ -397,6 +398,12 @@ static PyObject* pymathF32Vec3_Cross(PyObject* unused, PyObject* const* args, Py
                     (double)a[0] * b[1] - (double)a[1] * b[0]);
 }
 
+// (x, y) as a f32vec2.
+static PyObject* pymathF32Vec3_GetXY(PyObject* self, void* closure) {
+    const float* v = ((pymathF32Vec3*)self)->v;
+    return pymathF32Vec2_Make(v[0], v[1]);
+}
+
 static PyMemberDef pymathF32Vec3_Members[] = {
     {"x", Py_T_FLOAT, offsetof(pymathF32Vec3, v[0]), 0, NULL},
     {"y", Py_T_FLOAT, offsetof(pymathF32Vec3, v[1]), 0, NULL},
@@ -405,6 +412,7 @@ static PyMemberDef pymathF32Vec3_Members[] = {
 };
 
 static PyGetSetDef pymathF32Vec3_GetSet[] = {
+    {"xy", pymathF32Vec3_GetXY, NULL, "(x, y) as a f32vec2", NULL},
     {"length", pymathF32Vec3_GetLength, NULL, "the Euclidean length", NULL},
     {NULL},
 };

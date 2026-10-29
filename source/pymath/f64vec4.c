@@ -1,5 +1,6 @@
 #include <f64vec4.h>
 #include <f32vec4.h>
+#include <f64vec2.h>
 #include <args.h>
 
 PyTypeObject* pymathF64Vec4_Type = NULL;
@@ -387,6 +388,12 @@ static PyObject* pymathF64Vec4_Clamp(PyObject* unused, PyObject* const* args, Py
     return pymathF64Vec4_Make(v[0] < lo[0] ? lo[0] : v[0] > hi[0] ? hi[0] : v[0], v[1] < lo[1] ? lo[1] : v[1] > hi[1] ? hi[1] : v[1], v[2] < lo[2] ? lo[2] : v[2] > hi[2] ? hi[2] : v[2], v[3] < lo[3] ? lo[3] : v[3] > hi[3] ? hi[3] : v[3]);
 }
 
+// (x, y) as a f64vec2.
+static PyObject* pymathF64Vec4_GetXY(PyObject* self, void* closure) {
+    const double* v = ((pymathF64Vec4*)self)->v;
+    return pymathF64Vec2_Make(v[0], v[1]);
+}
+
 static PyMemberDef pymathF64Vec4_Members[] = {
     {"x", Py_T_DOUBLE, offsetof(pymathF64Vec4, v[0]), 0, NULL},
     {"y", Py_T_DOUBLE, offsetof(pymathF64Vec4, v[1]), 0, NULL},
@@ -396,6 +403,7 @@ static PyMemberDef pymathF64Vec4_Members[] = {
 };
 
 static PyGetSetDef pymathF64Vec4_GetSet[] = {
+    {"xy", pymathF64Vec4_GetXY, NULL, "(x, y) as a f64vec2", NULL},
     {"length", pymathF64Vec4_GetLength, NULL, "the Euclidean length", NULL},
     {NULL},
 };

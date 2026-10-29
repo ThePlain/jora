@@ -75,6 +75,15 @@ class f32vec2(_Floats):
     @property
     def angle(self) -> float:
         """atan2(x, y): measured from +y towards +x, like a bearing."""
+    @staticmethod
+    def cross(a: f32vec2, b: f32vec2, /) -> float:
+        """a.x * b.y - a.y * b.x: + when b lies counter-clockwise of a (y up)."""
+    @property
+    def left(self) -> f32vec2:
+        """(-y, x): a quarter turn counter-clockwise."""
+    @property
+    def right(self) -> f32vec2:
+        """(y, -x): a quarter turn clockwise."""
 
 @final
 class f32vec3(_Floats):
@@ -123,6 +132,9 @@ class f32vec3(_Floats):
     def normalized(self) -> f32vec3:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f32vec3: ...
+    @property
+    def xy(self) -> f32vec2:
+        """(x, y) as a f32vec2."""
     @staticmethod
     def min(a: f32vec3, b: f32vec3, /) -> f32vec3:
         """Component-wise."""
@@ -178,6 +190,9 @@ class f32vec4(_Floats):
     def normalized(self) -> f32vec4:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f32vec4: ...
+    @property
+    def xy(self) -> f32vec2:
+        """(x, y) as a f32vec2."""
     @staticmethod
     def min(a: f32vec4, b: f32vec4, /) -> f32vec4:
         """Component-wise."""
@@ -244,6 +259,15 @@ class f64vec2(_Floats):
     @property
     def angle(self) -> float:
         """atan2(x, y): measured from +y towards +x, like a bearing."""
+    @staticmethod
+    def cross(a: f64vec2, b: f64vec2, /) -> float:
+        """a.x * b.y - a.y * b.x: + when b lies counter-clockwise of a (y up)."""
+    @property
+    def left(self) -> f64vec2:
+        """(-y, x): a quarter turn counter-clockwise."""
+    @property
+    def right(self) -> f64vec2:
+        """(y, -x): a quarter turn clockwise."""
 
 @final
 class f64vec3(_Floats):
@@ -292,6 +316,9 @@ class f64vec3(_Floats):
     def normalized(self) -> f64vec3:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f64vec3: ...
+    @property
+    def xy(self) -> f64vec2:
+        """(x, y) as a f64vec2."""
     @staticmethod
     def min(a: f64vec3, b: f64vec3, /) -> f64vec3:
         """Component-wise."""
@@ -347,6 +374,9 @@ class f64vec4(_Floats):
     def normalized(self) -> f64vec4:
         """Of length 1; ValueError for zero."""
     def copy(self) -> f64vec4: ...
+    @property
+    def xy(self) -> f64vec2:
+        """(x, y) as a f64vec2."""
     @staticmethod
     def min(a: f64vec4, b: f64vec4, /) -> f64vec4:
         """Component-wise."""

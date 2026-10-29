@@ -1,5 +1,6 @@
 #include <f64vec3.h>
 #include <f32vec3.h>
+#include <f64vec2.h>
 #include <args.h>
 
 PyTypeObject* pymathF64Vec3_Type = NULL;
@@ -390,6 +391,12 @@ static PyObject* pymathF64Vec3_Cross(PyObject* unused, PyObject* const* args, Py
                     (double)a[0] * b[1] - (double)a[1] * b[0]);
 }
 
+// (x, y) as a f64vec2.
+static PyObject* pymathF64Vec3_GetXY(PyObject* self, void* closure) {
+    const double* v = ((pymathF64Vec3*)self)->v;
+    return pymathF64Vec2_Make(v[0], v[1]);
+}
+
 static PyMemberDef pymathF64Vec3_Members[] = {
     {"x", Py_T_DOUBLE, offsetof(pymathF64Vec3, v[0]), 0, NULL},
     {"y", Py_T_DOUBLE, offsetof(pymathF64Vec3, v[1]), 0, NULL},
@@ -398,6 +405,7 @@ static PyMemberDef pymathF64Vec3_Members[] = {
 };
 
 static PyGetSetDef pymathF64Vec3_GetSet[] = {
+    {"xy", pymathF64Vec3_GetXY, NULL, "(x, y) as a f64vec2", NULL},
     {"length", pymathF64Vec3_GetLength, NULL, "the Euclidean length", NULL},
     {NULL},
 };

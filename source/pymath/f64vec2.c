@@ -377,6 +377,27 @@ static PyObject* pymathF64Vec2_GetAngle(PyObject* self, void* closure) {
     return PyFloat_FromDouble(atan2(v[0], v[1]));
 }
 
+// a x b in the plane: the z of the 3D cross product, + when b lies counter-clockwise of a.
+static PyObject* pymathF64Vec2_Cross(PyObject* unused, PyObject* const* args, Py_ssize_t nargs) {
+    if (jora_Positional("cross", nargs, 2, 2) < 0 || jora_Instance("cross", 1, args[0], pymathF64Vec2_Type) < 0 ||
+        jora_Instance("cross", 2, args[1], pymathF64Vec2_Type) < 0)
+        return NULL;
+    const double* a = ((pymathF64Vec2*)args[0])->v;
+    const double* b = ((pymathF64Vec2*)args[1])->v;
+    return PyFloat_FromDouble((double)a[0] * b[1] - (double)a[1] * b[0]);
+}
+
+// The vector turned a quarter counter-clockwise (left) or clockwise (right), y up.
+static PyObject* pymathF64Vec2_GetLeft(PyObject* self, void* closure) {
+    const double* v = ((pymathF64Vec2*)self)->v;
+    return pymathF64Vec2_Make(-v[1], v[0]);
+}
+
+static PyObject* pymathF64Vec2_GetRight(PyObject* self, void* closure) {
+    const double* v = ((pymathF64Vec2*)self)->v;
+    return pymathF64Vec2_Make(v[1], -v[0]);
+}
+
 static PyMemberDef pymathF64Vec2_Members[] = {
     {"x", Py_T_DOUBLE, offsetof(pymathF64Vec2, v[0]), 0, NULL},
     {"y", Py_T_DOUBLE, offsetof(pymathF64Vec2, v[1]), 0, NULL},
@@ -385,6 +406,8 @@ static PyMemberDef pymathF64Vec2_Members[] = {
 
 static PyGetSetDef pymathF64Vec2_GetSet[] = {
     {"angle", pymathF64Vec2_GetAngle, NULL, "atan2(x, y): from +y towards +x", NULL},
+    {"left", pymathF64Vec2_GetLeft, NULL, "(-y, x): a quarter turn counter-clockwise", NULL},
+    {"right", pymathF64Vec2_GetRight, NULL, "(y, -x): a quarter turn clockwise", NULL},
     {"length", pymathF64Vec2_GetLength, NULL, "the Euclidean length", NULL},
     {NULL},
 };
@@ -397,6 +420,7 @@ static PyMethodDef pymathF64Vec2_Methods[] = {
     {"min",   (PyCFunction)(void (*)(void))pymathF64Vec2_Min,   METH_FASTCALL | METH_STATIC, "min(a, b): component-wise"},
     {"max",   (PyCFunction)(void (*)(void))pymathF64Vec2_Max,   METH_FASTCALL | METH_STATIC, "max(a, b): component-wise"},
     {"clamp", (PyCFunction)(void (*)(void))pymathF64Vec2_Clamp, METH_FASTCALL | METH_STATIC, "clamp(v, lo, hi): component-wise"},
+    {"cross", (PyCFunction)(void (*)(void))pymathF64Vec2_Cross, METH_FASTCALL | METH_STATIC, "cross(a, b): a.x * b.y - a.y * b.x"},
     {NULL},
 };
 
